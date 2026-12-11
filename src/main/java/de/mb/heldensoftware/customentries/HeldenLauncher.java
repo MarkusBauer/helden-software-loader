@@ -1,10 +1,10 @@
 package de.mb.heldensoftware.customentries;
 
 import de.mb.heldensoftware.customentries.EntryCreator.*;
+import de.mb.heldensoftware.customentries.saves.XmlFormatPatches;
 import helden.Helden;
 import helden.Version;
 
-import javax.print.URIException;
 import javax.swing.*;
 import java.io.File;
 import java.io.IOException;
@@ -55,6 +55,7 @@ public class HeldenLauncher {
         if (Version.versionStringToNummer(Version.getVersion()) < Version.versionStringToNummer( "5.6.0")) {
             ModsDatenParserBugPatcher.patchModsDatenParser();
         }
+        XmlFormatPatches.patchXmlFormat();
         // Resolve reflection references (after patches are deployed, before HeldenSoftware initializes anything)
         EntryCreator.getInstance();
         // Load the non-plugin component

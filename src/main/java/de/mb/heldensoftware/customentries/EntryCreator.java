@@ -655,7 +655,7 @@ public class EntryCreator {
 	}
 
 
-	private Object getMerkmal(String merkmal) {
+	public Object getMerkmal(String merkmal) {
 		merkmal = cleanupString(merkmal.replace("(gesamt)", ""));
 		Object mkml = alleMerkmale.get(merkmal);
 		if (mkml == null) {
@@ -665,7 +665,7 @@ public class EntryCreator {
 	}
 
 
-	private Object getMyranischeZauberArt(String art) throws InvocationTargetException, IllegalAccessException {
+	public Object getMyranischeZauberArt(String art) throws InvocationTargetException, IllegalAccessException {
 		return myranischeZauberArtGet.invoke(null, art.toUpperCase());
 	}
 
@@ -1086,6 +1086,19 @@ public class EntryCreator {
 			return instance.talentprobeConstructor.newInstance(o1, o2, o3);
 		}
 
+		public String getForXml(int i) {
+			switch (i) {
+				case 1:
+					return instance.alleEigenschaften.get(p1).toString();
+				case 2:
+					return instance.alleEigenschaften.get(p2).toString();
+				case 3:
+					return instance.alleEigenschaften.get(p3).toString();
+                default:
+					throw new IllegalArgumentException("Ungültige Parameteranzahl: " + i);
+			}
+		}
+
 	}
 
 
@@ -1120,9 +1133,23 @@ public class EntryCreator {
 	}
 
 
+	public static final class Verbreitung {
+		public final Object repr1;
+		public final Object repr2;
+		public final int num;
+
+		public Verbreitung(Object repr1, Object repr2, int num) {
+			this.repr1 = repr1;
+			this.repr2 = repr2;
+			this.num = num;
+		}
+	}
+
+
 	public static class ZauberWrapper {
 		public final String name;
 		public final Zauber zauber;
+		public final ArrayList<Verbreitung> verbreitungen = new ArrayList<>();
 
 		public ZauberWrapper(String name, Zauber zauber) {
 			this.name = cleanupString(name);
@@ -1163,6 +1190,7 @@ public class EntryCreator {
 			if (bekanntObj == null) throw new IllegalArgumentException("Unbekannte Repräsentation: " + bekanntIn);
 			try {
 				zauber.getVerbreitung().add(instance.newZauberVerbreitung.newInstance(reprObj, bekanntObj, num));
+				verbreitungen.add(new Verbreitung(reprObj, bekanntObj, num));
 			} catch (Exception e) {
 				throw new RuntimeException(e);
 			}

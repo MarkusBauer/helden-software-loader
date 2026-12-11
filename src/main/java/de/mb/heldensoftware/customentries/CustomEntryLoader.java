@@ -4,6 +4,7 @@ import de.mb.heldensoftware.customentries.EntryCreator.Probe;
 import de.mb.heldensoftware.customentries.EntryCreator.Quellenangabe;
 import de.mb.heldensoftware.customentries.EntryCreator.ZauberWrapper;
 import de.mb.heldensoftware.customentries.config.*;
+import de.mb.heldensoftware.customentries.saves.XmlFormatPatches;
 import helden.comm.CommUtilities;
 import helden.framework.Einstellungen;
 import helden.framework.bedingungen.AbstraktBedingung;
@@ -18,6 +19,7 @@ import java.io.File;
 import java.io.IOException;
 import java.lang.reflect.InvocationTargetException;
 import java.util.*;
+import java.util.logging.XMLFormatter;
 
 
 /**
@@ -116,6 +118,8 @@ public class CustomEntryLoader {
         if (!zauber.spezialisierungen.isEmpty()) {
             zw.setSpezialisierungen(zauber.spezialisierungen);
         }
+
+        XmlFormatPatches.getRegistry().addZauber(zauber, zw);
     }
 
     protected void loadMyranorZauber(MyranorZauberConfig zauber) {
@@ -134,6 +138,8 @@ public class CustomEntryLoader {
         if (!zauber.spezialisierungen.isEmpty()) {
             zw.setSpezialisierungen(zauber.spezialisierungen);
         }
+
+        XmlFormatPatches.getRegistry().addMyranischerZauber(zauber, zw);
     }
 
     protected void loadSF(SonderfertigkeitConfig sf) {

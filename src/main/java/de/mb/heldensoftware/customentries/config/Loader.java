@@ -38,26 +38,30 @@ public class Loader {
         CSV
     }
 
-    public static Config load(String content, FileType type) {
-        if (type == FileType.CSV)
-            return new CsvConverter().convertToConfig(content);
-
-        ObjectMapper mapper;
+    public static ObjectMapper getMapper(FileType type) {
         if (type == FileType.JSON) {
-            mapper = new ObjectMapper(JsonFactory.builder().enable(StreamReadFeature.INCLUDE_SOURCE_IN_LOCATION).build());
+            ObjectMapper mapper = new ObjectMapper(JsonFactory.builder().enable(StreamReadFeature.INCLUDE_SOURCE_IN_LOCATION).build());
             mapper.configure(JsonParser.Feature.ALLOW_COMMENTS, true);
             mapper.configure(DeserializationFeature.FAIL_ON_NULL_FOR_PRIMITIVES, true);
+            return mapper;
 
         } else if (type == FileType.YAML) {
-            mapper = new ObjectMapper(YAMLFactory.builder().enable(StreamReadFeature.INCLUDE_SOURCE_IN_LOCATION).build());
+            ObjectMapper mapper = new ObjectMapper(YAMLFactory.builder().enable(StreamReadFeature.INCLUDE_SOURCE_IN_LOCATION).build());
             mapper.configure(DeserializationFeature.FAIL_ON_NULL_FOR_PRIMITIVES, true);
             mapper.configOverride(ArrayList.class).setSetterInfo(JsonSetter.Value.forValueNulls(Nulls.AS_EMPTY));
             mapper.configure(DeserializationFeature.ACCEPT_EMPTY_STRING_AS_NULL_OBJECT, true);
+            return mapper;
 
         } else {
             throw new RuntimeException("Unsupported file type: " + type);
         }
+    }
 
+    public static Config load(String content, FileType type) {
+        if (type == FileType.CSV)
+            return new CsvConverter().convertToConfig(content);
+
+        ObjectMapper mapper = getMapper(type);
         try {
             Config config = mapper.readValue(content, Config.class);
             validate(config);
