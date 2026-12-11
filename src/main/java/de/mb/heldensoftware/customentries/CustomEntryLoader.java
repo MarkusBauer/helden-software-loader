@@ -399,6 +399,7 @@ public class CustomEntryLoader {
                 "customentries.yaml",
                 "erweiterungen.yaml",
                 "erweiterungen.yaml.txt", // I know my dear Windows users...
+                "erweiterungen-import.yaml",
 
                 "customentries.json",
                 "erweiterungen.json",
