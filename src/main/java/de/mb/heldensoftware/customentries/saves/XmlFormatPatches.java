@@ -1,6 +1,7 @@
 package de.mb.heldensoftware.customentries.saves;
 
 import de.mb.heldensoftware.customentries.InstrumentationEngine;
+import helden.framework.held.persistenz.SigTool;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 import org.w3c.dom.NodeList;
@@ -85,8 +86,9 @@ public class XmlFormatPatches {
             Element held = (Element) nl.item(i);
             Element mods = (Element) held.getElementsByTagName("mods").item(0);
             addModsToHeld(held, mods);
-            System.out.println("PATCHED A HELD!");  // TODO
         }
+        dropSignatures(result);
+        SigTool.getInstance().sign(result);
         return result;
     }
 
