@@ -128,27 +128,6 @@
                 </executions>
             </plugin>
 
-            <!-- Building the form using IDEA -->
-            <!-- Compile in IDEA to source code, commit final .java file to git. Maven plugin is broken. -->
-            <!--<plugin>
-                <groupId>org.codehaus.mojo</groupId>
-                <artifactId>ideauidesigner-maven-plugin</artifactId>
-                <version>1.0-beta-1</version>
-                <executions>
-                    <execution>
-                        <goals>
-                            <goal>javac2</goal>
-                        </goals>
-                    </execution>
-                </executions>
-
-                <configuration>
-                    <fork>true</fork>
-                    <debug>true</debug>
-                    <failOnError>true</failOnError>
-                </configuration>
-            </plugin>-->
-
             <!-- Copy helden.jar to target directory to make development easier -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
@@ -310,14 +289,7 @@
             <version>0.8.13</version>
         </dependency>
 
-        <!-- https://mvnrepository.com/artifact/com.intellij/forms_rt -->
-        <dependency>
-            <groupId>com.intellij</groupId>
-            <artifactId>forms_rt</artifactId>
-            <version>7.0.3</version>
-        </dependency>
-
-        <!-- Already included by forms_rt - that's why I use this old version -->
+        <!-- Old ASM version, formerly pulled in by IntelliJ's forms_rt -->
         <dependency>
             <groupId>asm</groupId>
             <artifactId>asm-commons</artifactId>
