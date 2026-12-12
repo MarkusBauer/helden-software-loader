@@ -517,7 +517,7 @@ Wer seine Java-Kenntnisse vertiefen möchte - die Magie steckt in der Klasse
 ### Plugin compilieren
 Das Plugin nutzt [Maven](https://maven.apache.org/) für seinen Build-Prozess. 
  Gängige Entwicklungsumgebungen erkennen Maven-Projekte reibungslos. 
- Mit dem Befehl `mvn package` wird die Jar erzeugt. 
+ Mit den Befehlen `mvn validate` und `mvn package` wird die Jar erzeugt. 
 
 Bevor das Projekt compiliert werden kann, muss ein Ordner `heldensoftware` 
  im Hauptverzeichnis angelegt werden, und die `helden.jar` hineinkopiert werden. 

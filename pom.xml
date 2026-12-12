@@ -13,11 +13,59 @@
         <maven.compiler.source>1.8</maven.compiler.source>
         <maven.compiler.target>1.8</maven.compiler.target>
         <helden.version>5.6.0</helden.version>
+        <autoupdater.version>latest</autoupdater.version>
     </properties>
 
 
     <build>
         <plugins>
+            <!-- Download the autoupdater jar (plain HTTP download, no maven repository) ... -->
+            <plugin>
+                <groupId>io.github.download-maven-plugin</groupId>
+                <artifactId>download-maven-plugin</artifactId>
+                <version>2.1.0</version>
+                <executions>
+                    <execution>
+                        <id>download-autoupdater</id>
+                        <phase>validate</phase>
+                        <goals>
+                            <goal>wget</goal>
+                        </goals>
+                        <configuration>
+                            <uri>https://mk-bauer.de/helden-software/dl.php?pw=autoUpdater</uri>
+                            <outputDirectory>${project.build.directory}/downloads</outputDirectory>
+                            <outputFileName>autoupdater.jar</outputFileName>
+                            <!-- volatile URL: re-download after "mvn clean" instead of using the global cache -->
+                            <skipCache>true</skipCache>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+
+            <!-- ... and install it into the local repository, so it can be used as a regular (shaded) dependency -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-install-plugin</artifactId>
+                <version>3.1.2</version>
+                <executions>
+                    <execution>
+                        <id>install-autoupdater</id>
+                        <phase>validate</phase>
+                        <goals>
+                            <goal>install-file</goal>
+                        </goals>
+                        <configuration>
+                            <file>${project.build.directory}/downloads/autoupdater.jar</file>
+                            <groupId>de.helden_software</groupId>
+                            <artifactId>autoupdater</artifactId>
+                            <version>${autoupdater.version}</version>
+                            <packaging>jar</packaging>
+                            <generatePom>true</generatePom>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+
             <!-- Fail the build if a dependency needs more than Java 8 -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
@@ -71,7 +119,7 @@
                             <addClasspath>true</addClasspath>
                         </manifest>
                         <manifestEntries>
-                            <HeldenPluginClass>de.mb.heldensoftware.customentries.CustomEntryMenuPlugin.class</HeldenPluginClass>
+                            <HeldenPluginClass>de.mb.heldensoftware.customentries.plugin.CustomEntryMenuPlugin.class</HeldenPluginClass>
                             <Class-Path>. helden.jar helden5.jar helden-${helden.version}.jar</Class-Path>
                         </manifestEntries>
                     </archive>
@@ -197,6 +245,13 @@
             <scope>system</scope>
             <!-- You can use a symlink to the installation directory, if you're on linux, and want life to be easy! -->
             <systemPath>${project.basedir}/heldensoftware/helden.jar</systemPath>
+        </dependency>
+
+        <!-- Downloaded and installed into the local repository during the "validate" phase, see plugins above -->
+        <dependency>
+            <groupId>de.helden_software</groupId>
+            <artifactId>autoupdater</artifactId>
+            <version>${autoupdater.version}</version>
         </dependency>
 
         <!-- https://mvnrepository.com/artifact/com.fasterxml.jackson.core/jackson-core -->

@@ -8,7 +8,6 @@ import de.mb.heldensoftware.customentries.config.MyranorZauberConfig;
 import de.mb.heldensoftware.customentries.config.ZauberConfig;
 import helden.framework.Einstellungen;
 import helden.framework.held.persistenz.SigTool;
-import helden.gui.B.A;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 import org.w3c.dom.Node;

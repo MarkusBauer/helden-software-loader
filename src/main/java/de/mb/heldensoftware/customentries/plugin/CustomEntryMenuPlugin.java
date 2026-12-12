@@ -1,5 +1,9 @@
-package de.mb.heldensoftware.customentries;
+package de.mb.heldensoftware.customentries.plugin;
 
+import de.mb.heldensoftware.customentries.CustomEntryLoader;
+import de.mb.heldensoftware.customentries.EntryCreator;
+import de.mb.heldensoftware.customentries.ErrorHandler;
+import de.mb.heldensoftware.customentries.NewTalentDialog;
 import de.mb.heldensoftware.shared.TabPluginsPatch;
 import helden.framework.Einstellungen;
 import helden.plugin.HeldenXMLDatenPlugin3;

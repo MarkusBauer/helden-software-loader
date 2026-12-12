@@ -1,6 +1,6 @@
 package de.mb.heldensoftware.customentries;
 
-import de.mb.heldensoftware.customentries.EntryCreator.*;
+import de.mb.heldensoftware.customentries.plugin.CustomEntryStandalonePlugin;
 import de.mb.heldensoftware.customentries.saves.XmlFormatPatches;
 import helden.Helden;
 import helden.Version;
@@ -63,7 +63,7 @@ public class HeldenLauncher {
     }
 
     protected void registerBundledPlugins() {
-        PluginSideloader.addRawPlugin(CustomEntryMenuPlugin.class);
+        PluginSideloader.addRawPlugin(CustomEntryStandalonePlugin.class);
     }
 
     public void restart(String[] args) {
