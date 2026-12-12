@@ -386,8 +386,12 @@ public class EntryCreator {
 			// The registry class is fully static/final and has two private fields - a hashmap and a list of sonderfertigkeit.
 			for (PojoClass pojoClass : PojoClassFactory.getPojoClasses(sonderfertigkeitType.getPackage().getName())) {
 				Class c = pojoClass.getClazz();
-				if (Modifier.isFinal(c.getModifiers()) && c.getDeclaredFields().length == 2
-						&& c.getDeclaredConstructors().length == 1 && Modifier.isPrivate(c.getDeclaredConstructors()[0].getModifiers())) {
+				if (Modifier.isFinal(c.getModifiers())
+						&& c.getDeclaredFields().length >= 2
+						&& c.getDeclaredConstructors().length == 1
+						&& c.getDeclaredConstructors()[0].getParameterCount() == 0
+						&& Modifier.isPrivate(c.getDeclaredConstructors()[0].getModifiers())
+				) {
 					sonderfertigkeitRegistryType = c;
 					break;
 				}
