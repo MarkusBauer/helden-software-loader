@@ -73,11 +73,11 @@ Ein Held mit eigenen Erweiterungen ist nur noch eingeschränkt kompatibel mit ve
 |Eigene Repräsentation| ✓  | ✗  | ✗   | ✗|
 |Eigenes Merkmal   | ✓  | ✗  | ✗   | ✗|
 |Eigene Sonderfertigkeit| ✓  | demnächst (1)  | demnächst (2)   | demnächst (2)|
-|Eigene Liturgiekenntnis| ✓  | ✗  | ✗   | ✗|
-|Eigene Ritualkenntnis| ✓  | ✗  | ✗   | ✗|
+|Eigene Liturgiekenntnis| ✓  | demnächst (1)  | demnächst (2)   | demnächst (2)|
+|Eigene Ritualkenntnis| ✓  | demnächst (1)  | demnächst (2)   | demnächst (2)|
 
 (1) ab Plugin-Version 1.10.0 + Helden-Software 5.6.1 oder neuer
-(2) ab Plugin-Version 1.10.0 + Helden-Software 5.6.1 oder neuer. Sonderfertigkeiten kaufen und Bedingungen nur mit installiertem Plugin. 
+(2) ab Plugin-Version 1.10.0 + Helden-Software 5.6.1 oder neuer. Sonderfertigkeiten kaufen, Liturgie/Ritualkenntnis aktivieren und Bedingungen nur mit installiertem Plugin. 
 
 
 
