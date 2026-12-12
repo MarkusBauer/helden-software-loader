@@ -242,9 +242,6 @@
         "required" : [ "kosten", "name" ]
       }
     },
-    "source" : {
-      "type" : "string"
-    },
     "zauber" : {
       "type" : "array",
       "items" : {

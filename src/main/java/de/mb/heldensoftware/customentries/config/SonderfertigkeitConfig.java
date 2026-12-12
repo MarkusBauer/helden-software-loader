@@ -1,5 +1,6 @@
 package de.mb.heldensoftware.customentries.config;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonPropertyDescription;
 import com.github.imifou.jsonschema.module.addon.annotation.JsonSchema;
@@ -126,6 +127,7 @@ public class SonderfertigkeitConfig {
         return Objects.hash(name, kosten, kategorie, varianten, bedingungen, liturgien, liturgiekenntnis, grad);
     }
 
+    @JsonIgnore
     public boolean isFreitextVariante() {
         return varianten.size() == 1 && (varianten.get(0).name.isEmpty() || varianten.get(0).name.equalsIgnoreCase("freitext"));
     }

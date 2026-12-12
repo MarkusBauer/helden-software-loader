@@ -1,5 +1,6 @@
 package de.mb.heldensoftware.customentries.config;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonPropertyDescription;
 import com.github.imifou.jsonschema.module.addon.annotation.JsonSchema;
@@ -29,6 +30,7 @@ public class BedingungConfig {
 
     @JsonProperty
     @JsonPropertyDescription("Für Typ or, and: Liste mit weiteren Bedingungen")
+    @JsonInclude(JsonInclude.Include.NON_NULL)  // YAML reads "null" as [], breaking round-trips
     public ArrayList<@Valid BedingungConfig> bedingungen = null;
 
     @JsonProperty

@@ -184,4 +184,18 @@ public class ConfigTest {
         Config config = Loader.load(content, Loader.FileType.CSV);
         assertEquals(new String(UTF8_CHARS, StandardCharsets.UTF_8), config.zauber.get(0).name);
     }
+
+    /**
+     * Configs must survive a write/read round-trip. Catches public is...()/get...() helper methods
+     * that Jackson serializes as properties but cannot deserialize again (mark them with @JsonIgnore).
+     */
+    @Test
+    public void testSerializationRoundTrip() throws Exception {
+        Path p = Paths.get(getClass().getResource("/examples/examples.json").toURI());
+        Config original = Loader.load(p, Loader.FileType.JSON);
+        for (Loader.FileType type : new Loader.FileType[]{Loader.FileType.JSON, Loader.FileType.YAML}) {
+            String serialized = Loader.getMapper(type).writeValueAsString(original);
+            assertEquals("Round-trip via " + type, original, Loader.load(serialized, type));
+        }
+    }
 }

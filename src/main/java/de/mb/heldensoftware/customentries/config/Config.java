@@ -1,5 +1,6 @@
 package de.mb.heldensoftware.customentries.config;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonSetter;
@@ -33,6 +34,7 @@ public class Config {
 
     // Filename or whatever where we got that config from.
     // Optional, not compared etc.
+    @JsonIgnore
     public String source = null;
 
     @Override
