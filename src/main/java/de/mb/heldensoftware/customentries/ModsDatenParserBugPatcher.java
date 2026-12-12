@@ -7,23 +7,9 @@ import java.util.HashSet;
  * ModsDatenParser.einlesenTalent does not add the new talent to TalentFactory.
  * But the editor expects this.
  * This is more a workaround than a fix (equal-named but inequal Talent break editor, but do not crash anymore)
- * Upstream bug fixen in 5.6.0
+ * Upstream bug fixed in 5.6.0
  */
 public class ModsDatenParserBugPatcher {
-
-	public static void patchModsDatenParser(){
-		try{
-			InstrumentationEngine inst = new InstrumentationEngine("helden.framework.held.persistenz.ModsDatenParser");
-			inst.addMethodInstrumentation("einlesenTalent",
-					new InstrumentationEngine.MethodResultAModifier(ModsDatenParserBugPatcher.class, "afterEinlesenTalent", "Ljava/lang/Object"));
-			inst.patchClass();
-		}catch (Exception e){
-			ErrorHandler.handleException(e);
-		}
-	}
-
-
-
 
 	private static HashMap<String, Object> talentCache = new HashMap<>();
 	private static HashSet<String> talentNames = new HashSet<>();

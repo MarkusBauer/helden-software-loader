@@ -52,9 +52,7 @@ public class HeldenLauncher {
     protected void prepareEntryLoader() {
         // Patch bugs
         ErrorHandler.patchHeldenErrorHandler();
-        if (Version.versionStringToNummer(Version.getVersion()) < Version.versionStringToNummer( "5.6.0")) {
-            ModsDatenParserBugPatcher.patchModsDatenParser();
-        }
+        // Patch load/save to convert between Helden-Software custom entries and our custom entries
         XmlFormatPatches.patchXmlFormat();
         // Resolve reflection references (after patches are deployed, before HeldenSoftware initializes anything)
         EntryCreator.getInstance();

@@ -2,7 +2,9 @@ package de.mb.heldensoftware.customentries.saves;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import de.mb.heldensoftware.customentries.InstrumentationEngine;
+import de.mb.heldensoftware.customentries.ModsDatenParserBugPatcher;
 import de.mb.heldensoftware.customentries.config.*;
+import helden.Version;
 import helden.framework.Einstellungen;
 import helden.framework.held.persistenz.SigTool;
 import org.w3c.dom.Document;
@@ -11,8 +13,14 @@ import org.w3c.dom.Node;
 import org.w3c.dom.NodeList;
 
 import javax.swing.*;
+import javax.xml.transform.OutputKeys;
+import javax.xml.transform.Transformer;
+import javax.xml.transform.TransformerFactory;
+import javax.xml.transform.dom.DOMSource;
+import javax.xml.transform.stream.StreamResult;
 import java.io.File;
 import java.io.IOException;
+import java.io.StringWriter;
 import java.nio.file.Files;
 import java.util.*;
 
@@ -54,6 +62,18 @@ public class XmlFormatPatches {
                     new InstrumentationEngine.MethodArgumentModifier(XmlFormatPatches.class.getMethod("beforeLadeHelden", Document.class), 1)
             ));
             inst3.patchClass();
+
+            InstrumentationEngine inst4 = new InstrumentationEngine("helden.framework.held.persistenz.ModsDatenParser");
+            if (Version.versionStringToNummer(Version.getVersion()) < Version.versionStringToNummer("5.6.0")) {
+                // fix a but in pre-5.6.0
+                inst4.addMethodInstrumentation("einlesenTalent",
+                        new InstrumentationEngine.MethodResultAModifier(ModsDatenParserBugPatcher.class, "afterEinlesenTalent", "Ljava/lang/Object")
+                );
+            }
+            inst4.addMethodInstrumentation("einlesenRKPVariante",
+                    new InstrumentationEngine.MethodArgumentModifier(XmlFormatPatches.class.getMethod("beforeEinlesenRKPVariante", Node.class), 1)
+            );
+            inst4.patchClass();
         } catch (Exception e) {
             throw new RuntimeException(e);
         }
@@ -67,7 +87,7 @@ public class XmlFormatPatches {
         }
 
         // <zauber name="..."> => <zauber name="..." eeid="...">
-        for (Element zauber: elements(result.getElementsByTagName("zauber"))) {
+        for (Element zauber : elements(result.getElementsByTagName("zauber"))) {
             String eeid = getRegistry().getZauberEEID(zauber.getAttribute("name"));
             if (eeid != null) {
                 zauber.setAttribute("eeid", eeid);
@@ -100,7 +120,7 @@ public class XmlFormatPatches {
 
 
     public static Document afterHeldenXMLDocument(Document result) {
-        for (Element held: elements(result.getElementsByTagName("held"))) {
+        for (Element held : elements(result.getElementsByTagName("held"))) {
             Element mods = (Element) held.getElementsByTagName("mods").item(0);
             addModsToHeld(held, mods);
         }
@@ -152,7 +172,7 @@ public class XmlFormatPatches {
     }
 
     private static void dropSignatures(Document doc) {
-        for (Element e: elements(doc.getElementsByTagName("Signature"))) {
+        for (Element e : elements(doc.getElementsByTagName("Signature"))) {
             if (e.getParentNode() == doc.getDocumentElement()) {
                 e.getParentNode().removeChild(e);
             }
@@ -164,7 +184,7 @@ public class XmlFormatPatches {
         SigTool.VerfiyStatus originalStatus = SigTool.getInstance().verify(doc);
         HeldenLadeFixer fixer = new HeldenLadeFixer();
 
-        for (Element held: elements(doc.getElementsByTagName("held"))) {
+        for (Element held : elements(doc.getElementsByTagName("held"))) {
             Element mods = (Element) held.getElementsByTagName("mods").item(0);
             if (mods != null) {
                 fixer.stripKnownModsFromHeld(held, mods);
@@ -191,6 +211,17 @@ public class XmlFormatPatches {
     }
 
 
+    public static Node beforeEinlesenRKPVariante(Node n) {
+        // strip all customentryloader-EEIDs from the XML
+        collectEEIDs((Element) n, (e, attr, value) -> {
+            if (value.startsWith("customentryloader-")) {
+                e.removeAttribute(attr);
+            }
+        });
+        return n;
+    }
+
+
     static class HeldenLadeFixer {
         private final HashSet<String> replacedEEIDs = new HashSet<>();
 
@@ -214,7 +245,7 @@ public class XmlFormatPatches {
         }
 
         private void stripModType(Element mods, int registryArt, String tag, String nametag) {
-            for (Element e: elements(mods.getElementsByTagName(tag))) {
+            for (Element e : elements(mods.getElementsByTagName(tag))) {
                 String name = getTagValue(e, nametag);
                 String key = tag + "/" + name;
                 if (getRegistry().getEEID(registryArt, name) != null) {
@@ -317,7 +348,7 @@ public class XmlFormatPatches {
 
     private static void collectEEIDs(Element held, EEIDCollector collector) {
         for (String tag : new String[]{"zauber", "vorteil", "sonderfertigkeit"}) {
-            for (Element element: elements(held.getElementsByTagName(tag))) {
+            for (Element element : elements(held.getElementsByTagName(tag))) {
                 for (String attr : new String[]{"eeid", "valueeeid"}) {
                     String eeid = element.getAttribute(attr);
                     if (eeid != null && !eeid.isEmpty()) {
@@ -325,6 +356,21 @@ public class XmlFormatPatches {
                     }
                 }
             }
+        }
+    }
+
+
+    private static void debugPrintXmlNode(Node node) {
+        try {
+            Transformer transformer = TransformerFactory.newInstance().newTransformer();
+            transformer.setOutputProperty(OutputKeys.OMIT_XML_DECLARATION, "yes");
+            transformer.setOutputProperty(OutputKeys.INDENT, "yes");
+
+            StringWriter writer = new StringWriter();
+            transformer.transform(new DOMSource(node), new StreamResult(writer));
+            System.out.println(writer.toString());
+        } catch (Exception e) {
+            System.out.println("Failed to print XML node: " + e.getMessage());
         }
     }
 }
