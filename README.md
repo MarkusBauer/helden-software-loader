@@ -61,6 +61,25 @@ Aber da ihr ja alle Backups habt, sollte euch das nicht betreffen...
 
 
 
+Kompatibilität
+--------------
+Ein Held mit eigenen Erweiterungen ist nur noch eingeschränkt kompatibel mit verschiedenen Installationen der Helden-Software, abhängig von Plugin und Konfiguration.
+
+|Held enthält|Plugin+Konfiguration|Plugin ohne Konfiguration|ohne Plugin|Helden-Online|
+|---|---|---|---|---|
+|Eigenes Talent   | ✓  | ✓  | ✓  | ✓|
+|Eigener Zauber   | ✓  | demnächst (1)| demnächst (1)  | demnächst (1)|
+|Myranischer Zauber   | ✓  | demnächst (1) | demnächst (1)  | demnächst (1)|
+|Eigene Repräsentation| ✓  | ✗  | ✗   | ✗|
+|Eigenes Merkmal   | ✓  | ✗  | ✗   | ✗|
+|Eigene Sonderfertigkeit| ✓  | ✗  | ✗   | ✗|
+|Eigene Liturgiekenntnis| ✓  | ✗  | ✗   | ✗|
+|Eigene Ritualkenntnis| ✓  | ✗  | ✗   | ✗|
+
+(1) ab Plugin-Version 1.10.0 + Helden-Software 5.6.1 oder neuer
+
+
+
 Installation
 ------------
 Dieses Plugin kann *nicht* wie herkömmliche Helden-Software-Plugins installiert 
