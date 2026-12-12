@@ -532,7 +532,7 @@ Externe Komponenten
 Dieses Plugin basiert auf verschiedenen anderen Projekten:
 
 - [OpenPojo](https://github.com/oshoukry/openpojo), [Apache License 2.0](http://www.apache.org/licenses/LICENSE-2.0)
-- [ASM Commons](http://asm.ow2.org/), [Apache License 2.0](http://www.apache.org/licenses/LICENSE-2.0)
+- [ASM](https://asm.ow2.io/), [BSD 3-Clause License](https://asm.ow2.io/license.html)
 - [Apache CSV](https://commons.apache.org/proper/commons-csv/), [Apache License 2.0](http://www.apache.org/licenses/LICENSE-2.0)
 - [Jackson](https://github.com/FasterXML/jackson), [Apache License 2.0](http://www.apache.org/licenses/LICENSE-2.0)
 - [Hibernate Validator](https://hibernate.org/validator/), [Apache License 2.0](http://www.apache.org/licenses/LICENSE-2.0)

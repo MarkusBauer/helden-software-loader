@@ -2,7 +2,6 @@ package de.mb.heldensoftware.customentries;
 
 import org.objectweb.asm.*;
 
-import java.beans.MethodDescriptor;
 import java.io.IOException;
 import java.io.InputStream;
 import java.lang.reflect.InvocationTargetException;
@@ -50,10 +49,10 @@ public class InstrumentationEngine {
     }
 
 
-    private class ModifierClassWriter extends ClassAdapter {
+    private class ModifierClassWriter extends ClassVisitor {
 
         public ModifierClassWriter(ClassWriter cv) {
-            super(cv);
+            super(Opcodes.ASM9, cv);
         }
 
         @Override
@@ -148,25 +147,25 @@ public class InstrumentationEngine {
                     ? "(" + methodResultType + ")" + methodResultType
                     : "(" + methodResultType + ";" + (thisReferenceType == null ? "" : thisReferenceType + ";") + ")" + methodResultType + ";";
 
-            return new MethodAdapter(parent) {
+            return new MethodVisitor(Opcodes.ASM9, parent) {
                 @Override
                 public void visitInsn(int opcode) {
                     // Before "return X", add call to hook
                     if (!isIntReturn && opcode == Opcodes.ARETURN) {
                         if (thisReferenceType != null)
-                            super.visitIntInsn(Opcodes.ALOAD, 0);
+                            super.visitVarInsn(Opcodes.ALOAD, 0);
                         if (!originalResultType.equals(methodResultType)) {
                             super.visitTypeInsn(Opcodes.CHECKCAST, methodResultType.substring(1));
                         }
-                        super.visitMethodInsn(Opcodes.INVOKESTATIC, classname, method, callbackType);
+                        super.visitMethodInsn(Opcodes.INVOKESTATIC, classname, method, callbackType, false);
                         // if return types do not match, we add a cast (just to be sure)
                         if (!originalResultType.equals(methodResultType)) {
                             super.visitTypeInsn(Opcodes.CHECKCAST, originalResultType.substring(1));
                         }
                     } else if (isIntReturn && opcode == Opcodes.IRETURN) {
                         if (thisReferenceType != null)
-                            super.visitIntInsn(Opcodes.ILOAD, 0);
-                        super.visitMethodInsn(Opcodes.INVOKESTATIC, classname, method, callbackType);
+                            super.visitVarInsn(Opcodes.ILOAD, 0);
+                        super.visitMethodInsn(Opcodes.INVOKESTATIC, classname, method, callbackType, false);
                     }
                     super.visitInsn(opcode);
                 }
@@ -193,13 +192,13 @@ public class InstrumentationEngine {
         public MethodVisitor getMethodVisitor(MethodVisitor parent, int access, String name, String desc, String signature, String[] exceptions) {
             final String callbackType = "(" + argumentType + ";)" + argumentType + ";";
 
-            return new MethodAdapter(parent) {
+            return new MethodVisitor(Opcodes.ASM9, parent) {
                 @Override
                 public void visitCode() {
                     super.visitCode();
-                    super.visitIntInsn(Opcodes.ALOAD, argnum);
-                    super.visitMethodInsn(Opcodes.INVOKESTATIC, classname, method, callbackType);
-                    super.visitIntInsn(Opcodes.ASTORE, argnum);
+                    super.visitVarInsn(Opcodes.ALOAD, argnum);
+                    super.visitMethodInsn(Opcodes.INVOKESTATIC, classname, method, callbackType, false);
+                    super.visitVarInsn(Opcodes.ASTORE, argnum);
                 }
             };
         }

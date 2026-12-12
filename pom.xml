@@ -347,11 +347,11 @@
             <version>0.8.13</version>
         </dependency>
 
-        <!-- Old ASM version, formerly pulled in by IntelliJ's forms_rt -->
+        <!-- ASM for bytecode patching. Must support invokedynamic etc. (ASM 3 crashes on classes using lambdas) -->
         <dependency>
-            <groupId>asm</groupId>
-            <artifactId>asm-commons</artifactId>
-            <version>3.0</version>
+            <groupId>org.ow2.asm</groupId>
+            <artifactId>asm</artifactId>
+            <version>9.10.1</version>
         </dependency>
 
         <!-- Make parsing CSV documents easy -->
