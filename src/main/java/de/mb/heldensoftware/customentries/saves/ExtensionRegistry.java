@@ -4,6 +4,7 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import de.mb.heldensoftware.customentries.EntryCreator;
 import de.mb.heldensoftware.customentries.config.Loader;
 import de.mb.heldensoftware.customentries.config.MyranorZauberConfig;
+import de.mb.heldensoftware.customentries.config.SonderfertigkeitConfig;
 import de.mb.heldensoftware.customentries.config.ZauberConfig;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
@@ -15,8 +16,14 @@ import java.util.HashMap;
 import java.util.UUID;
 
 public class ExtensionRegistry {
+    
+    public static final int ZAUBER = 0;
+    public static final int SONDERFERTIGKEIT = 1;
 
-    private HashMap<String, String> zauberToEEId = new HashMap<>();
+    private HashMap<String, String>[] nameToEEID = new HashMap[]{
+            new HashMap<>(),
+            new HashMap<>()
+    };
     private HashMap<String, Element> eeidToXML = new HashMap<>();
 
     private final Document doc = newDoc();
@@ -53,19 +60,28 @@ public class ExtensionRegistry {
         return element;
     }
 
-    public void addZauber(ZauberConfig zauber, EntryCreator.ZauberWrapper zw) {
-        String eeid = "customentryloader-zauber-" + UUID.randomUUID();
-        zauberToEEId.put(zw.name, eeid);
-
-        Element mod = doc.createElement("eigenerzauber");
-        mod.setAttribute("id", eeid);
+    private Element createEigenesElement(String tagName, Object config) {
+        Element mod = doc.createElement(tagName);
         try {
-            String json = Loader.getMapper(Loader.FileType.JSON).writer().writeValueAsString(zauber);
+            String json = Loader.getMapper(Loader.FileType.JSON).writer().writeValueAsString(config);
             mod.appendChild(createCdataElement("plugin-customentryloader-json", json));
         } catch (JsonProcessingException e) {
             throw new RuntimeException(e);
         }
 
+        mod.appendChild(createTextElement("beschreibung", ""));
+        mod.appendChild(createValueElement("urheber", "Custom Entry Loader Plugin"));
+        mod.appendChild(createValueElement("kontakt", ""));
+
+        return mod;
+    }
+
+    public void addZauber(ZauberConfig zauber, EntryCreator.ZauberWrapper zw) {
+        String eeid = "customentryloader-zauber-" + UUID.randomUUID();
+        nameToEEID[ZAUBER].put(zw.name, eeid);
+
+        Element mod = createEigenesElement("eigenerzauber", zauber);
+        mod.setAttribute("id", eeid);
         mod.appendChild(createValueElement("zaubername", zw.name));
         mod.appendChild(createValueElement("kat", zauber.kategorie));
         EntryCreator.Probe probe = new EntryCreator.Probe(zauber.probe);
@@ -101,23 +117,16 @@ public class ExtensionRegistry {
         }
         mod.appendChild(spezialisierungen);
 
-        mod.appendChild(createTextElement("beschreibung", ""));
-        mod.appendChild(createValueElement("urheber", "Custom Entry Loader Plugin"));
-        mod.appendChild(createValueElement("kontakt", ""));
-
         eeidToXML.put(eeid, mod);
     }
 
     public void addMyranischerZauber(MyranorZauberConfig zauber, EntryCreator.ZauberWrapper zw) {
         String eeid = "customentryloader-myranischer-zauber-" + UUID.randomUUID();
-        zauberToEEId.put(zw.name, eeid);
+        nameToEEID[ZAUBER].put(zw.name, eeid);
 
-        Element mod = doc.createElement("eigenermyranischerzauber");
+        Element mod = createEigenesElement("eigenermyranischerzauber", zauber);
         mod.setAttribute("id", eeid);
         try {
-            String json = Loader.getMapper(Loader.FileType.JSON).writer().writeValueAsString(zauber);
-            mod.appendChild(createCdataElement("plugin-customentryloader-json", json));
-
             mod.appendChild(createValueElement("zaubername", zw.name));
             mod.appendChild(createValueElement("kat", zauber.kategorie));
             mod.appendChild(createValueElement("mod", zauber.mod));
@@ -136,19 +145,64 @@ public class ExtensionRegistry {
             }
             mod.appendChild(spezialisierungen);
 
-            mod.appendChild(createTextElement("beschreibung", ""));
-            mod.appendChild(createValueElement("urheber", "Custom Entry Loader Plugin"));
-            mod.appendChild(createValueElement("kontakt", ""));
-
-        } catch (JsonProcessingException | InvocationTargetException | IllegalAccessException e) {
+        } catch (InvocationTargetException | IllegalAccessException e) {
             throw new RuntimeException(e);
         }
 
         eeidToXML.put(eeid, mod);
     }
 
+    public void addSF(SonderfertigkeitConfig sf, int kategorie) {
+        String eeid = "customentryloader-sf-" + UUID.randomUUID();
+        nameToEEID[SONDERFERTIGKEIT].put(sf.name, eeid);
+
+        Element mod = createEigenesElement("eigenesonderfertigkeit", sf);
+        mod.setAttribute("id", eeid);
+        mod.appendChild(createValueElement("name", sf.name));
+        mod.appendChild(createValueElement("kat", "" + kategorie));
+        mod.appendChild(createValueElement("kosten", "" + sf.kosten));
+        if (sf.isFreitextVariante()) {
+            mod.appendChild(createValueElement("freitext", "" + sf.isFreitextVariante()));
+
+        } else if (!sf.varianten.isEmpty()) {
+            Element auswahlen = doc.createElement("auswahlen");
+            for (SonderfertigkeitConfig.SFVariante variante : sf.varianten) {
+                Element auswahl = doc.createElement("auswahl");
+                auswahl.setAttribute("name", variante.name);
+                if (variante.kosten != null) {
+                    auswahl.setAttribute("kosten", "" + variante.kosten);
+                }
+                auswahlen.appendChild(auswahl);
+            }
+            mod.appendChild(auswahlen);
+        }
+
+        eeidToXML.put(eeid, mod);
+    }
+
+    public void addLiturgieSF(SonderfertigkeitConfig sf) {
+        String eeid = "customentryloader-sf-" + UUID.randomUUID();
+        nameToEEID[SONDERFERTIGKEIT].put(sf.name, eeid);
+
+        Element mod = createEigenesElement("eigeneliturgie", sf);
+        mod.setAttribute("id", eeid);
+        mod.appendChild(createValueElement("name", sf.name));
+        mod.appendChild(createValueElement("grad", "" + sf.grad));
+        mod.appendChild(createValueElement("allgemein", "false"));
+
+        eeidToXML.put(eeid, mod);
+    }
+
+    public String getEEID(int what, String name) {
+        return (name == null || name.isEmpty()) ? null : nameToEEID[what].get(name);
+    }
+
     public String getZauberEEID(String name) {
-        return (name == null || name.isEmpty()) ? null : zauberToEEId.get(name);
+        return getEEID(ZAUBER, name);
+    }
+
+    public String getSonderfertigkeitEEID(String name) {
+        return getEEID(SONDERFERTIGKEIT, name);
     }
 
     public Element getXML(String eeid) {

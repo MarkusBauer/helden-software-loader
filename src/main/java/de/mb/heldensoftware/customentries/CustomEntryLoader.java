@@ -4,6 +4,7 @@ import de.mb.heldensoftware.customentries.EntryCreator.Probe;
 import de.mb.heldensoftware.customentries.EntryCreator.Quellenangabe;
 import de.mb.heldensoftware.customentries.EntryCreator.ZauberWrapper;
 import de.mb.heldensoftware.customentries.config.*;
+import de.mb.heldensoftware.customentries.saves.ExtensionRegistry;
 import de.mb.heldensoftware.customentries.saves.XmlFormatPatches;
 import helden.comm.CommUtilities;
 import helden.framework.Einstellungen;
@@ -160,6 +161,7 @@ public class CustomEntryLoader {
             if (sf.grad == 0)
                 throw new RuntimeException("Eigene Liturgie: \"grad\" fehlt.");
             EntryCreator.getInstance().createLiturgieSonderfertigkeit(sf.name, sf.grad, sf.liturgiekenntnis, bedingung);
+            XmlFormatPatches.getRegistry().addLiturgieSF(sf);
             return;
         }
 
@@ -174,6 +176,7 @@ public class CustomEntryLoader {
             // normal SF
             sfname = EntryCreator.getInstance().createSonderfertigkeit(sf.name, sf.kosten, cat, bedingung);
         }
+        XmlFormatPatches.getRegistry().addSF(sf, cat);
 
         // Liturgiekenntnis
         if (!sf.liturgien.isEmpty()) {

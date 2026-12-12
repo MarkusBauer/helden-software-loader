@@ -2,10 +2,7 @@ package de.mb.heldensoftware.customentries.saves;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import de.mb.heldensoftware.customentries.InstrumentationEngine;
-import de.mb.heldensoftware.customentries.config.Config;
-import de.mb.heldensoftware.customentries.config.Loader;
-import de.mb.heldensoftware.customentries.config.MyranorZauberConfig;
-import de.mb.heldensoftware.customentries.config.ZauberConfig;
+import de.mb.heldensoftware.customentries.config.*;
 import helden.framework.Einstellungen;
 import helden.framework.held.persistenz.SigTool;
 import org.w3c.dom.Document;
@@ -17,10 +14,7 @@ import javax.swing.*;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.Map;
+import java.util.*;
 
 public class XmlFormatPatches {
 
@@ -67,10 +61,13 @@ public class XmlFormatPatches {
 
 
     public static Element afterGetSFElement(Element result) {
+        String sfEEId = getRegistry().getSonderfertigkeitEEID(result.getAttribute("name"));
+        if (sfEEId != null) {
+            result.setAttribute("eeid", sfEEId);
+        }
+
         // <zauber name="..."> => <zauber name="..." eeid="...">
-        NodeList nl = result.getElementsByTagName("zauber");
-        for (int i = 0; i < nl.getLength(); i++) {
-            Element zauber = (Element) nl.item(i);
+        for (Element zauber: elements(result.getElementsByTagName("zauber"))) {
             String eeid = getRegistry().getZauberEEID(zauber.getAttribute("name"));
             if (eeid != null) {
                 zauber.setAttribute("eeid", eeid);
@@ -80,6 +77,7 @@ public class XmlFormatPatches {
     }
 
     public static ArrayList<Element> afterGetVorteil(ArrayList<Element> result) {
+        // TODO Vorteil für Liturgie???
         // <vorteil name="..." value="..."> => <vorteil name="..." value="..." valueeeid="...">
         for (Element vorteil : result) {
             String eeid = getRegistry().getZauberEEID(vorteil.getAttribute("value"));
@@ -102,9 +100,7 @@ public class XmlFormatPatches {
 
 
     public static Document afterHeldenXMLDocument(Document result) {
-        NodeList nl = result.getElementsByTagName("held");
-        for (int i = 0; i < nl.getLength(); i++) {
-            Element held = (Element) nl.item(i);
+        for (Element held: elements(result.getElementsByTagName("held"))) {
             Element mods = (Element) held.getElementsByTagName("mods").item(0);
             addModsToHeld(held, mods);
         }
@@ -123,13 +119,42 @@ public class XmlFormatPatches {
                 usedEEIDs.add(eeid);
             }
         });
+
+        sortModsChildren(mods);
+
+    }
+
+    private static void sortModsChildren(Element mods) {
+        ArrayList<Element> children = elements(mods.getChildNodes());
+        children.sort(Comparator.comparingInt(a -> modOrder(a.getTagName())));
+        for (Element child : children) {
+            mods.appendChild(child);
+        }
+    }
+
+    private static int modOrder(String tagname) {
+        switch (tagname) {
+            case "eigenestalent":
+                return 0;
+            case "eigenesonderfertigkeit":
+            case "eigeneliturgie":
+                return 1;
+            case "eigenerzauber":
+            case "eigenermyranischerzauber":
+                return 2;
+            case "eigeneformel":
+                return 3;
+            case "eigenervorteil":
+                return 4;
+            default:
+                return 5;
+        }
     }
 
     private static void dropSignatures(Document doc) {
-        NodeList nl = doc.getElementsByTagName("Signature");
-        for (int i = 0; i < nl.getLength(); i++) {
-            if (nl.item(i).getParentNode() == doc.getDocumentElement()) {
-                nl.item(i).getParentNode().removeChild(nl.item(i));
+        for (Element e: elements(doc.getElementsByTagName("Signature"))) {
+            if (e.getParentNode() == doc.getDocumentElement()) {
+                e.getParentNode().removeChild(e);
             }
         }
     }
@@ -139,9 +164,7 @@ public class XmlFormatPatches {
         SigTool.VerfiyStatus originalStatus = SigTool.getInstance().verify(doc);
         HeldenLadeFixer fixer = new HeldenLadeFixer();
 
-        NodeList nl = doc.getElementsByTagName("held");
-        for (int i = 0; i < nl.getLength(); i++) {
-            Element held = (Element) nl.item(i);
+        for (Element held: elements(doc.getElementsByTagName("held"))) {
             Element mods = (Element) held.getElementsByTagName("mods").item(0);
             if (mods != null) {
                 fixer.stripKnownModsFromHeld(held, mods);
@@ -177,8 +200,10 @@ public class XmlFormatPatches {
         public void stripKnownModsFromHeld(Element held, Element mods) {
 
             // Strip mods
-            stripModType(mods, "eigenerzauber", "zaubername");
-            stripModType(mods, "eigenermyranischerzauber", "zaubername");
+            stripModType(mods, ExtensionRegistry.ZAUBER, "eigenerzauber", "zaubername");
+            stripModType(mods, ExtensionRegistry.ZAUBER, "eigenermyranischerzauber", "zaubername");
+            stripModType(mods, ExtensionRegistry.SONDERFERTIGKEIT, "eigenesonderfertigkeit", "name");
+            stripModType(mods, ExtensionRegistry.SONDERFERTIGKEIT, "eigeneliturgie", "name");
 
             // Strip the EEIDs
             collectEEIDs(held, (element, attr, eeid) -> {
@@ -188,13 +213,11 @@ public class XmlFormatPatches {
             });
         }
 
-        private void stripModType(Element mods, String tag, String nametag) {
-            NodeList nl = mods.getElementsByTagName(tag);
-            for (int i = 0; i < nl.getLength(); i++) {
-                Element e = (Element) nl.item(i);
+        private void stripModType(Element mods, int registryArt, String tag, String nametag) {
+            for (Element e: elements(mods.getElementsByTagName(tag))) {
                 String name = getTagValue(e, nametag);
                 String key = tag + "/" + name;
-                if (getRegistry().getZauberEEID(name) != null) {
+                if (getRegistry().getEEID(registryArt, name) != null) {
                     mods.removeChild(e);
                     replacedEEIDs.add(e.getAttribute("id"));
                 } else if (!jsons.containsKey(key)) {
@@ -239,6 +262,8 @@ public class XmlFormatPatches {
                         c.zauber.add(jsonMapper.readValue(entry.getValue(), ZauberConfig.class));
                     } else if (entry.getKey().startsWith("eigenermyranischerzauber/")) {
                         c.myranor_zauber.add(jsonMapper.readValue(entry.getValue(), MyranorZauberConfig.class));
+                    } else if (entry.getKey().startsWith("eigenesonderfertigkeit/") || entry.getKey().startsWith("eigeneliturgie/")) {
+                        c.sonderfertigkeiten.add(jsonMapper.readValue(entry.getValue(), SonderfertigkeitConfig.class));
                     }
                 }
             }
@@ -275,15 +300,24 @@ public class XmlFormatPatches {
         return null;
     }
 
+    private static ArrayList<Element> elements(NodeList nl) {
+        ArrayList<Element> result = new ArrayList<>();
+        for (int i = 0; i < nl.getLength(); i++) {
+            Node n = nl.item(i);
+            if (n.getNodeType() == Node.ELEMENT_NODE) {
+                result.add((Element) n);
+            }
+        }
+        return result;
+    }
+
     private interface EEIDCollector {
         void collect(Element element, String attr, String eeid);
     }
 
     private static void collectEEIDs(Element held, EEIDCollector collector) {
-        for (String tag : new String[]{"zauber", "vorteil"}) {
-            NodeList nl = held.getElementsByTagName(tag);
-            for (int i = 0; i < nl.getLength(); i++) {
-                Element element = (Element) nl.item(i);
+        for (String tag : new String[]{"zauber", "vorteil", "sonderfertigkeit"}) {
+            for (Element element: elements(held.getElementsByTagName(tag))) {
                 for (String attr : new String[]{"eeid", "valueeeid"}) {
                     String eeid = element.getAttribute(attr);
                     if (eeid != null && !eeid.isEmpty()) {

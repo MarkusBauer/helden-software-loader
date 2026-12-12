@@ -72,11 +72,12 @@ Ein Held mit eigenen Erweiterungen ist nur noch eingeschränkt kompatibel mit ve
 |Myranischer Zauber   | ✓  | demnächst (1) | demnächst (1)  | demnächst (1)|
 |Eigene Repräsentation| ✓  | ✗  | ✗   | ✗|
 |Eigenes Merkmal   | ✓  | ✗  | ✗   | ✗|
-|Eigene Sonderfertigkeit| ✓  | ✗  | ✗   | ✗|
+|Eigene Sonderfertigkeit| ✓  | demnächst (1)  | demnächst (2)   | demnächst (2)|
 |Eigene Liturgiekenntnis| ✓  | ✗  | ✗   | ✗|
 |Eigene Ritualkenntnis| ✓  | ✗  | ✗   | ✗|
 
 (1) ab Plugin-Version 1.10.0 + Helden-Software 5.6.1 oder neuer
+(2) ab Plugin-Version 1.10.0 + Helden-Software 5.6.1 oder neuer. Sonderfertigkeiten kaufen und Bedingungen nur mit installiertem Plugin. 
 
 
 
