@@ -27,6 +27,9 @@ import java.util.*;
 
 public class XmlFormatPatches {
 
+    private static final boolean IS_BEFORE_560 = Version.versionStringToNummer(Version.getVersion()) < Version.versionStringToNummer("5.6.0");
+    private static final boolean EXTENSIONS_IN_RKP_SUPPORTED = Version.versionStringToNummer(Version.getVersion()) >= Version.versionStringToNummer("5.6.1");
+
     private static ExtensionRegistry registry;
 
     public static ExtensionRegistry getRegistry() {
@@ -68,7 +71,7 @@ public class XmlFormatPatches {
             inst3.patchClass();
 
             InstrumentationEngine inst4 = new InstrumentationEngine("helden.framework.held.persistenz.ModsDatenParser");
-            if (Version.versionStringToNummer(Version.getVersion()) < Version.versionStringToNummer("5.6.0")) {
+            if (IS_BEFORE_560) {
                 // fix a but in pre-5.6.0
                 inst4.addMethodInstrumentation("einlesenTalent",
                         new InstrumentationEngine.MethodResultAModifier(ModsDatenParserBugPatcher.class, "afterEinlesenTalent", "Ljava/lang/Object")
@@ -82,11 +85,13 @@ public class XmlFormatPatches {
             );
             inst4.patchClass();
 
-            InstrumentationEngine inst5 = new InstrumentationEngine("helden.model.EigeneErweiterungenStorage");
-            inst5.addMethodInstrumentation("getXMLWithMods",
-                    new InstrumentationEngine.MethodResultAModifier(XmlFormatPatches.class, "afterGetXMLWithMods")
-            );
-            inst5.patchClass();
+            if (EXTENSIONS_IN_RKP_SUPPORTED) {
+                InstrumentationEngine inst5 = new InstrumentationEngine("helden.model.EigeneErweiterungenStorage");
+                inst5.addMethodInstrumentation("getXMLWithMods",
+                        new InstrumentationEngine.MethodResultAModifier(XmlFormatPatches.class, "afterGetXMLWithMods")
+                );
+                inst5.patchClass();
+            }
         } catch (Exception e) {
             throw new RuntimeException(e);
         }
@@ -257,8 +262,8 @@ public class XmlFormatPatches {
      * so that saving a Held or RKP can find them and add their mods.
      */
     public static Object afterEinlesenRKPVariante(Object o) {
-        if (o == null) {
-            return null;
+        if (!EXTENSIONS_IN_RKP_SUPPORTED || o == null) {
+            return o;
         }
         try {
             Node xml = null;
