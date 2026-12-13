@@ -6,7 +6,9 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.function.Predicate;
 
 /**
@@ -15,19 +17,28 @@ import java.util.function.Predicate;
 public class InstrumentationEngine {
 
     private final String classname;
-    private final HashMap<String, MethodSelector> methodInstrumentation = new HashMap<>();
+    private final HashMap<String, List<MethodSelector>> methodInstrumentation = new HashMap<>();
 
     public InstrumentationEngine(String classname) {
         this.classname = classname;
     }
 
+    /**
+     * Add a modifier to all methods with the given name. Multiple modifiers per method are possible, see below.
+     */
     public void addMethodInstrumentation(String name, MethodModifierGenerator gen) {
-        // only one inst per method by now
-        methodInstrumentation.put(name, new MethodSelector(name, null, gen));
+        addMethodInstrumentation(new MethodSelector(name, null, gen));
     }
+
+    /**
+     * Add a modifier to all methods matching the selector.
+     * Multiple modifiers can be applied to the same method (e.g. modify an argument and the return value).
+     * Modifiers are nested in registration order: the first registered modifier is the innermost one.
+     * Therefore, argument modifiers run in registration order, and return value modifiers run in reverse registration order
+     * (the first registered modifier sees the original value first and returns its result last).
+     */
     public void addMethodInstrumentation(MethodSelector selector) {
-        // only one inst per method by now
-        methodInstrumentation.put(selector.name, selector);
+        methodInstrumentation.computeIfAbsent(selector.name, k -> new ArrayList<>()).add(selector);
     }
 
     public void patchClass() throws NoSuchMethodException, IOException, InvocationTargetException, IllegalAccessException {
@@ -58,26 +69,35 @@ public class InstrumentationEngine {
         @Override
         public MethodVisitor visitMethod(int access, String name, String desc, String signature, String[] exceptions) {
             MethodVisitor mv = super.visitMethod(access, name, desc, signature, exceptions);
-            MethodSelector selector = methodInstrumentation.get(name);
-            if (selector != null && selector.applies(name, signature) && selector.mod != null)
-                return selector.mod.getMethodVisitor(mv, access, name, desc, signature, exceptions);
+            List<MethodSelector> selectors = methodInstrumentation.get(name);
+            if (selectors != null) {
+                for (MethodSelector selector : selectors) {
+                    if (selector.applies(name, desc) && selector.mod != null)
+                        mv = selector.mod.getMethodVisitor(mv, access, name, desc, signature, exceptions);
+                }
+            }
             return mv;
         }
     }
 
     public static class MethodSelector {
         final String name;
-        final Predicate<String> signature;
+        final Predicate<String> descriptor;
         final MethodModifierGenerator mod;
 
-        public MethodSelector(String name, Predicate<String> signature, MethodModifierGenerator mod) {
+        /**
+         * @param name       method name
+         * @param descriptor (optional) predicate on the method descriptor, e.g. "(Lorg/w3c/dom/Document;I)Ljava/lang/Object;"
+         * @param mod        the modifier to apply
+         */
+        public MethodSelector(String name, Predicate<String> descriptor, MethodModifierGenerator mod) {
             this.name = name;
-            this.signature = signature;
+            this.descriptor = descriptor;
             this.mod = mod;
         }
 
-        public boolean applies(String name, String signature) {
-            return this.name.equals(name) && (this.signature == null || this.signature.test(signature));
+        public boolean applies(String name, String desc) {
+            return this.name.equals(name) && (this.descriptor == null || this.descriptor.test(desc));
         }
     }
 
