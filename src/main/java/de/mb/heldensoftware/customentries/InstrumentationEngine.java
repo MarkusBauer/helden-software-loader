@@ -8,6 +8,7 @@ import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.function.Predicate;
 
@@ -18,6 +19,7 @@ public class InstrumentationEngine {
 
     private final String classname;
     private final HashMap<String, List<MethodSelector>> methodInstrumentation = new HashMap<>();
+    private final HashSet<String> foundMethods = new HashSet<>();
 
     public InstrumentationEngine(String classname) {
         this.classname = classname;
@@ -57,6 +59,13 @@ public class InstrumentationEngine {
             byte[] resultingClass = cw.toByteArray();
             defineClass.invoke(classloader, classname, resultingClass, 0, resultingClass.length);
         }
+
+        // Check if everything is actually patched
+        for (String name: methodInstrumentation.keySet()) {
+            if (!foundMethods.contains(name)) {
+                throw new IllegalStateException("Method " + name + " was not patched");
+            }
+        }
     }
 
 
@@ -72,8 +81,10 @@ public class InstrumentationEngine {
             List<MethodSelector> selectors = methodInstrumentation.get(name);
             if (selectors != null) {
                 for (MethodSelector selector : selectors) {
-                    if (selector.applies(name, desc) && selector.mod != null)
+                    if (selector.applies(name, desc) && selector.mod != null) {
                         mv = selector.mod.getMethodVisitor(mv, access, name, desc, signature, exceptions);
+                        foundMethods.add(name);
+                    }
                 }
             }
             return mv;
