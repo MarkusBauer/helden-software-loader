@@ -21,6 +21,7 @@ import javax.xml.transform.stream.StreamResult;
 import java.io.File;
 import java.io.IOException;
 import java.io.StringWriter;
+import java.lang.reflect.Method;
 import java.nio.file.Files;
 import java.util.*;
 
@@ -41,6 +42,9 @@ public class XmlFormatPatches {
             inst.addMethodInstrumentation("getSFElement",
                     new InstrumentationEngine.MethodResultAModifier(XmlFormatPatches.class.getMethod("afterGetSFElement", Element.class))
             );
+            inst.addMethodInstrumentation("getVSFElement",
+                    new InstrumentationEngine.MethodResultAModifier(XmlFormatPatches.class.getMethod("afterGetVSFElement", Element.class))
+            );
             inst.addMethodInstrumentation("getVorteil",
                     new InstrumentationEngine.MethodResultAModifier(XmlFormatPatches.class.getMethod("afterGetVorteil", ArrayList.class))
             );
@@ -58,7 +62,7 @@ public class XmlFormatPatches {
             InstrumentationEngine inst3 = new InstrumentationEngine("helden.framework.held.persistenz.XMLParser");
             inst3.addMethodInstrumentation(new InstrumentationEngine.MethodSelector(
                     "ladeHelden",
-                    (sig) -> sig.startsWith("(Lorg/w3c/dom/Document;"),
+                    (desc) -> desc.startsWith("(Lorg/w3c/dom/Document;"),
                     new InstrumentationEngine.MethodArgumentModifier(XmlFormatPatches.class.getMethod("beforeLadeHelden", Document.class), 1)
             ));
             inst3.patchClass();
@@ -73,7 +77,16 @@ public class XmlFormatPatches {
             inst4.addMethodInstrumentation("einlesenRKPVariante",
                     new InstrumentationEngine.MethodArgumentModifier(XmlFormatPatches.class.getMethod("beforeEinlesenRKPVariante", Node.class), 1)
             );
+            inst4.addMethodInstrumentation("einlesenRKPVariante",
+                    new InstrumentationEngine.MethodResultAModifier(XmlFormatPatches.class, "afterEinlesenRKPVariante", "Ljava/lang/Object")
+            );
             inst4.patchClass();
+
+            InstrumentationEngine inst5 = new InstrumentationEngine("helden.model.EigeneErweiterungenStorage");
+            inst5.addMethodInstrumentation("getXMLWithMods",
+                    new InstrumentationEngine.MethodResultAModifier(XmlFormatPatches.class, "afterGetXMLWithMods")
+            );
+            inst5.patchClass();
         } catch (Exception e) {
             throw new RuntimeException(e);
         }
@@ -86,13 +99,19 @@ public class XmlFormatPatches {
             result.setAttribute("eeid", sfEEId);
         }
 
-        // <zauber name="..."> => <zauber name="..." eeid="...">
-        for (Element zauber : elements(result.getElementsByTagName("zauber"))) {
-            String eeid = getRegistry().getZauberEEID(zauber.getAttribute("name"));
-            if (eeid != null) {
-                zauber.setAttribute("eeid", eeid);
-            }
+        // <zauber name="...">, <auswahl name="...">, <wahl value="..."> => ... eeid="..."
+        addRegistryEEIDs(result);
+        return result;
+    }
+
+    public static Element afterGetVSFElement(Element result) {
+        // <verbilligtesonderfertigkeit name="..."> => <verbilligtesonderfertigkeit name="..." eeid="...">
+        String sfEEId = getRegistry().getSonderfertigkeitEEID(result.getAttribute("name"));
+        if (sfEEId != null) {
+            result.setAttribute("eeid", sfEEId);
         }
+        // <auswahl auswahl="..."> => ... eeid="..."
+        addRegistryEEIDs(result);
         return result;
     }
 
@@ -119,17 +138,32 @@ public class XmlFormatPatches {
     }
 
 
+    public static Node afterGetXMLWithMods(Node n) {
+        Element rkp = (Element) n;
+        if (rkp.getTagName().equals("eigenerasse") || rkp.getTagName().equals("eigenekultur") || rkp.getTagName().equals("eigeneprofession")) {
+            NodeList nl = rkp.getElementsByTagName("mods");
+            if (nl.getLength() > 0) {
+                addModsToHeldOrRKP(rkp, (Element) nl.item(0));
+            } else {
+                Element mods = rkp.getOwnerDocument().createElement("mods");
+                rkp.insertBefore(mods, rkp.getFirstChild());
+                addModsToHeldOrRKP(rkp, mods);
+            }
+        }
+        return n;
+    }
+
     public static Document afterHeldenXMLDocument(Document result) {
         for (Element held : elements(result.getElementsByTagName("held"))) {
             Element mods = (Element) held.getElementsByTagName("mods").item(0);
-            addModsToHeld(held, mods);
+            addModsToHeldOrRKP(held, mods);
         }
         dropSignatures(result);
         SigTool.getInstance().sign(result);
         return result;
     }
 
-    private static void addModsToHeld(Element held, Element mods) {
+    private static void addModsToHeldOrRKP(Element held, Element mods) {
         HashSet<String> usedEEIDs = new HashSet<>();
 
         collectEEIDs(held, (element, attr, eeid) -> {
@@ -141,7 +175,6 @@ public class XmlFormatPatches {
         });
 
         sortModsChildren(mods);
-
     }
 
     private static void sortModsChildren(Element mods) {
@@ -182,13 +215,10 @@ public class XmlFormatPatches {
 
     public static Document beforeLadeHelden(Document doc) {
         SigTool.VerfiyStatus originalStatus = SigTool.getInstance().verify(doc);
-        HeldenLadeFixer fixer = new HeldenLadeFixer();
+        HeldenLadeFixer fixer = new HeldenLadeFixer(true);
 
         for (Element held : elements(doc.getElementsByTagName("held"))) {
-            Element mods = (Element) held.getElementsByTagName("mods").item(0);
-            if (mods != null) {
-                fixer.stripKnownModsFromHeld(held, mods);
-            }
+            fixer.stripKnownMods(held, getChild(held, "mods"));
         }
 
         String msg = fixer.newJsonOverview();
@@ -211,34 +241,132 @@ public class XmlFormatPatches {
     }
 
 
+    /**
+     * Before the parser sees a RKP: drop mods and references that we provide ourselves (matched by name and type, the
+     * ID format is irrelevant). Unknown mods and their references stay, the parser registers them as usual.
+     */
     public static Node beforeEinlesenRKPVariante(Node n) {
-        // strip all customentryloader-EEIDs from the XML
-        collectEEIDs((Element) n, (e, attr, value) -> {
-            if (value.startsWith("customentryloader-")) {
-                e.removeAttribute(attr);
+        Element rkp = (Element) n.cloneNode(true);
+        // not interactive: RKP files are read on every start
+        new HeldenLadeFixer(false).stripKnownMods(rkp, getChild(rkp, "mods"));
+        return rkp;
+    }
+
+    /**
+     * After parsing: keep the XML the parser stored (no mods, corrected IDs), but add the EEIDs of our own objects again,
+     * so that saving a Held or RKP can find them and add their mods.
+     */
+    public static Object afterEinlesenRKPVariante(Object o) {
+        if (o == null) {
+            return null;
+        }
+        try {
+            Node xml = null;
+            for (Method m : o.getClass().getMethods()) {
+                if (m.getParameterCount() == 0 && m.getReturnType().equals(Node.class)) {
+                    xml = (Node) m.invoke(o);
+                }
             }
-        });
-        return n;
+            if (!(xml instanceof Element)) {
+                System.err.println("[CustomEntryLoader] XML of " + o.getClass().getName() + " not found");
+                return o;
+            }
+            Element copy = (Element) xml.cloneNode(true);
+            addRegistryEEIDs(copy);
+            for (Method m : o.getClass().getMethods()) {
+                if (m.getReturnType().equals(Void.TYPE) && Arrays.equals(m.getParameterTypes(), new Class[]{Node.class})) {
+                    m.invoke(o, copy);
+                }
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        return o;
+    }
+
+    /**
+     * @return the EEID of our own object that an element references by name (in the given attribute), or null
+     */
+    private static String getRegistryEEIDByName(Element element, String attr) {
+        switch (element.getTagName()) {
+            case "sonderfertigkeit":
+            case "verbilligtesonderfertigkeit":
+                return attr.equals("eeid") ? getRegistry().getSonderfertigkeitEEID(element.getAttribute("name")) : null;
+            case "zauber":
+                return attr.equals("eeid") ? getRegistry().getZauberEEID(element.getAttribute("name")) : null;
+            case "vorteil":
+                return attr.equals("valueeeid") ? getRegistry().getZauberEEID(element.getAttribute("value")) : null;
+            case "auswahl":
+                // SF: <auswahl name="...">, verbilligte SF: <auswahl auswahl="...">
+                String name = element.getAttribute("name");
+                return attr.equals("eeid") ? getZauberOrSFEEID(name.isEmpty() ? element.getAttribute("auswahl") : name) : null;
+            case "wahl":
+                return attr.equals("eeid") ? getZauberOrSFEEID(element.getAttribute("value")) : null;
+            default:
+                return null;
+        }
+    }
+
+    /**
+     * For selections that can be a Zauber or a SF. If both exist with that name, we can't tell which one is meant: null.
+     */
+    private static String getZauberOrSFEEID(String name) {
+        String zauber = getRegistry().getZauberEEID(name);
+        String sf = getRegistry().getSonderfertigkeitEEID(name);
+        if (zauber != null && sf != null) {
+            return null;
+        }
+        return zauber != null ? zauber : sf;
+    }
+
+    /**
+     * Sets eeid/valueeeid on all elements below root that reference one of our own objects by name.
+     */
+    private static void addRegistryEEIDs(Element root) {
+        for (Element element : elements(root.getElementsByTagName("*"))) {
+            for (String attr : new String[]{"eeid", "valueeeid"}) {
+                String eeid = getRegistryEEIDByName(element, attr);
+                if (eeid != null) {
+                    element.setAttribute(attr, eeid);
+                }
+            }
+        }
     }
 
 
     static class HeldenLadeFixer {
+        private final boolean interactive;
+
         private final HashSet<String> replacedEEIDs = new HashSet<>();
 
         // collected new JSONs, or null if declined. key is "eigenerzauber/Bannbaladin"
         public final HashMap<String, String> jsons = new HashMap<>();
 
-        public void stripKnownModsFromHeld(Element held, Element mods) {
+        /**
+         * @param interactive ask the user whether to import unknown entries that come with a plugin JSON
+         */
+        HeldenLadeFixer(boolean interactive) {
+            this.interactive = interactive;
+        }
 
-            // Strip mods
-            stripModType(mods, ExtensionRegistry.ZAUBER, "eigenerzauber", "zaubername");
-            stripModType(mods, ExtensionRegistry.ZAUBER, "eigenermyranischerzauber", "zaubername");
-            stripModType(mods, ExtensionRegistry.SONDERFERTIGKEIT, "eigenesonderfertigkeit", "name");
-            stripModType(mods, ExtensionRegistry.SONDERFERTIGKEIT, "eigeneliturgie", "name");
+        /**
+         * Drops all mods we provide ourselves (by name and type, whatever their ID looks like) and all references to them:
+         * references to a dropped mod, and references whose name and type match one of our objects. Everything else
+         * (e.g. a customentryloader-entry from another installation that we don't have) stays, including its mod.
+         *
+         * @param root Held or RKP
+         * @param mods its mods element, can be null
+         */
+        public void stripKnownMods(Element root, Element mods) {
+            if (mods != null) {
+                stripModType(mods, ExtensionRegistry.ZAUBER, "eigenerzauber", "zaubername");
+                stripModType(mods, ExtensionRegistry.ZAUBER, "eigenermyranischerzauber", "zaubername");
+                stripModType(mods, ExtensionRegistry.SONDERFERTIGKEIT, "eigenesonderfertigkeit", "name");
+                stripModType(mods, ExtensionRegistry.SONDERFERTIGKEIT, "eigeneliturgie", "name");
+            }
 
-            // Strip the EEIDs
-            collectEEIDs(held, (element, attr, eeid) -> {
-                if (replacedEEIDs.contains(eeid)) {
+            collectEEIDs(root, (element, attr, eeid) -> {
+                if (replacedEEIDs.contains(eeid) || getRegistryEEIDByName(element, attr) != null) {
                     element.removeAttribute(attr);
                 }
             });
@@ -249,13 +377,13 @@ public class XmlFormatPatches {
                 String name = getTagValue(e, nametag);
                 String key = tag + "/" + name;
                 if (getRegistry().getEEID(registryArt, name) != null) {
-                    mods.removeChild(e);
+                    // can be nested (e.g. old RKP with its own mods inside the Held's mods)
+                    e.getParentNode().removeChild(e);
                     replacedEEIDs.add(e.getAttribute("id"));
-                } else if (!jsons.containsKey(key)) {
+                } else if (interactive && !jsons.containsKey(key)) {
                     Element e2 = getChild(e, "plugin-customentryloader-json");
                     if (e2 != null) {
                         String json = getCDataValue(e2);
-                        // TOOD import the json?
                         int result = JOptionPane.showConfirmDialog(
                                 null,
                                 "Neue eigene Erweiterung \"" + name + "\" im Held gefunden. \nMöchten Sie diese Erweiterung importieren?",
@@ -346,14 +474,17 @@ public class XmlFormatPatches {
         void collect(Element element, String attr, String eeid);
     }
 
+    /**
+     * Calls the collector for every eeid/valueeeid attribute in the subtree (root excluded).
+     * All tags are checked: Helden writes eeids not only on zauber/vorteil/sonderfertigkeit, but also on
+     * verbilligtesonderfertigkeit, talent, auswahl, wahl, ...
+     */
     private static void collectEEIDs(Element held, EEIDCollector collector) {
-        for (String tag : new String[]{"zauber", "vorteil", "sonderfertigkeit"}) {
-            for (Element element : elements(held.getElementsByTagName(tag))) {
-                for (String attr : new String[]{"eeid", "valueeeid"}) {
-                    String eeid = element.getAttribute(attr);
-                    if (eeid != null && !eeid.isEmpty()) {
-                        collector.collect(element, attr, eeid);
-                    }
+        for (Element element : elements(held.getElementsByTagName("*"))) {
+            for (String attr : new String[]{"eeid", "valueeeid"}) {
+                String eeid = element.getAttribute(attr);
+                if (eeid != null && !eeid.isEmpty()) {
+                    collector.collect(element, attr, eeid);
                 }
             }
         }

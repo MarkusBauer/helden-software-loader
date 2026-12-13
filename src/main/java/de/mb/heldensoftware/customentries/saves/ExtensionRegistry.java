@@ -12,11 +12,15 @@ import org.w3c.dom.Element;
 import javax.xml.parsers.DocumentBuilderFactory;
 import javax.xml.parsers.ParserConfigurationException;
 import java.lang.reflect.InvocationTargetException;
+import java.math.BigInteger;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.util.HashMap;
 import java.util.UUID;
 
 public class ExtensionRegistry {
-    
+
     public static final int ZAUBER = 0;
     public static final int SONDERFERTIGKEIT = 1;
 
@@ -60,11 +64,22 @@ public class ExtensionRegistry {
         return element;
     }
 
+    private static String md5(String text) {
+        try {
+            byte[] digest = MessageDigest.getInstance("MD5").digest(text.getBytes(StandardCharsets.UTF_8));
+            return String.format("%032x", new BigInteger(1, digest));
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e); // every JRE must support MD5
+        }
+    }
+
     private Element createEigenesElement(String tagName, Object config) {
         Element mod = doc.createElement(tagName);
         try {
             String json = Loader.getMapper(Loader.FileType.JSON).writer().writeValueAsString(config);
             mod.appendChild(createCdataElement("plugin-customentryloader-json", json));
+            String eeid = "customentryloader-" + tagName + "-" + md5(json);
+            mod.setAttribute("id", eeid);
         } catch (JsonProcessingException e) {
             throw new RuntimeException(e);
         }
@@ -77,11 +92,9 @@ public class ExtensionRegistry {
     }
 
     public void addZauber(ZauberConfig zauber, EntryCreator.ZauberWrapper zw) {
-        String eeid = "customentryloader-zauber-" + UUID.randomUUID();
-        nameToEEID[ZAUBER].put(zw.name, eeid);
-
         Element mod = createEigenesElement("eigenerzauber", zauber);
-        mod.setAttribute("id", eeid);
+        String eeid = mod.getAttribute("id");
+        nameToEEID[ZAUBER].put(zw.name, eeid);
         mod.appendChild(createValueElement("zaubername", zw.name));
         mod.appendChild(createValueElement("kat", zauber.kategorie));
         EntryCreator.Probe probe = new EntryCreator.Probe(zauber.probe);
@@ -121,11 +134,9 @@ public class ExtensionRegistry {
     }
 
     public void addMyranischerZauber(MyranorZauberConfig zauber, EntryCreator.ZauberWrapper zw) {
-        String eeid = "customentryloader-myranischer-zauber-" + UUID.randomUUID();
-        nameToEEID[ZAUBER].put(zw.name, eeid);
-
         Element mod = createEigenesElement("eigenermyranischerzauber", zauber);
-        mod.setAttribute("id", eeid);
+        String eeid = mod.getAttribute("id");
+        nameToEEID[ZAUBER].put(zw.name, eeid);
         try {
             mod.appendChild(createValueElement("zaubername", zw.name));
             mod.appendChild(createValueElement("kat", zauber.kategorie));
@@ -153,10 +164,9 @@ public class ExtensionRegistry {
     }
 
     public void addSF(SonderfertigkeitConfig sf, int kategorie) {
-        String eeid = "customentryloader-sf-" + UUID.randomUUID();
-        nameToEEID[SONDERFERTIGKEIT].put(sf.name, eeid);
-
         Element mod = createEigenesElement("eigenesonderfertigkeit", sf);
+        String eeid = mod.getAttribute("id");
+        nameToEEID[SONDERFERTIGKEIT].put(sf.name, eeid);
         mod.setAttribute("id", eeid);
         mod.appendChild(createValueElement("name", sf.name));
         mod.appendChild(createValueElement("kat", "" + kategorie));
@@ -181,10 +191,9 @@ public class ExtensionRegistry {
     }
 
     public void addLiturgieSF(SonderfertigkeitConfig sf) {
-        String eeid = "customentryloader-sf-" + UUID.randomUUID();
-        nameToEEID[SONDERFERTIGKEIT].put(sf.name, eeid);
-
         Element mod = createEigenesElement("eigeneliturgie", sf);
+        String eeid = mod.getAttribute("id");
+        nameToEEID[SONDERFERTIGKEIT].put(sf.name, eeid);
         mod.setAttribute("id", eeid);
         mod.appendChild(createValueElement("name", sf.name));
         mod.appendChild(createValueElement("grad", "" + sf.grad));
