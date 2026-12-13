@@ -351,7 +351,7 @@ public class XmlFormatPatches {
          * @param interactive ask the user whether to import unknown entries that come with a plugin JSON
          */
         HeldenLadeFixer(boolean interactive) {
-            this.interactive = interactive;
+            this.interactive = interactive && !System.getProperty("disableimport", "false").equals("true");
         }
 
         /**
