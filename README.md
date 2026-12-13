@@ -63,9 +63,9 @@ Aber da ihr ja alle Backups habt, sollte euch das nicht betreffen...
 
 Kompatibilität
 --------------
-Ein Held mit eigenen Erweiterungen ist nur noch eingeschränkt kompatibel mit verschiedenen Installationen der Helden-Software, abhängig von Plugin und Konfiguration.
+Ein Held mit eigenen Erweiterungen ist nur noch eingeschränkt kompatibel mit verschiedenen Installationen der Helden-Software, abhängig von Plugin, Version, und genutzten Features.
 
-|Held enthält|Plugin+Konfiguration|Plugin ohne Konfiguration|ohne Plugin|Helden-Online|
+|Held enthält|Plugin mit Konfiguration|Plugin ohne Konfiguration|ohne Plugin|Helden-Online|
 |---|---|---|---|---|
 |Eigenes Talent   | ✓  | ✓  | ✓  | ✓|
 |Eigener Zauber   | ✓  | demnächst (1)| demnächst (1)  | demnächst (1)|
@@ -75,6 +75,7 @@ Ein Held mit eigenen Erweiterungen ist nur noch eingeschränkt kompatibel mit ve
 |Eigene Sonderfertigkeit| ✓  | demnächst (1)  | demnächst (2)   | demnächst (2)|
 |Eigene Liturgiekenntnis| ✓  | demnächst (1)  | demnächst (2)   | demnächst (2)|
 |Eigene Ritualkenntnis| ✓  | demnächst (1)  | demnächst (2)   | demnächst (2)|
+|Eigene RKP mit Erweiterungen| ✓ (ab 5.6.1)  | demnächst (1)  | demnächst (2)   | demnächst (2)|
 
 (1) ab Plugin-Version 1.10.0 + Helden-Software 5.6.1 oder neuer
 (2) ab Plugin-Version 1.10.0 + Helden-Software 5.6.1 oder neuer. Sonderfertigkeiten kaufen, Liturgie/Ritualkenntnis aktivieren und Bedingungen nur mit installiertem Plugin. 
