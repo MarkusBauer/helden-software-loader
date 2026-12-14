@@ -306,7 +306,13 @@ public class CustomEntryLoader {
     }
 
     protected EntryCreator.RepresentationWrapper loadRepresentation(RepraesentationConfig cfg) {
-        return EntryCreator.getInstance().createRepresentation(cfg.name, cfg.abkuerzung, cfg.ritualkenntnis);
+        EntryCreator.RepresentationWrapper wrapper = EntryCreator.getInstance().createRepresentation(cfg.name, cfg.abkuerzung, cfg.ritualkenntnis);
+        XmlFormatPatches.getRegistry().addDummySF(wrapper.dummySF, getSFCategory(wrapper.dummySF.kategorie));
+        if (wrapper.dummyRkSf != null) {
+            XmlFormatPatches.getRegistry().addDummySF(wrapper.dummyRkSf, getSFCategory(wrapper.dummyRkSf.kategorie));
+        }
+        XmlFormatPatches.getRegistry().addRepraesentation(cfg, wrapper.dummySF, wrapper.dummyRkSf);
+        return wrapper;
     }
 
     protected void linkRepresentationZauber(EntryCreator.RepresentationWrapper repr, RepraesentationConfig cfg) {

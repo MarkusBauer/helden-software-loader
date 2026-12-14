@@ -2,10 +2,7 @@ package de.mb.heldensoftware.customentries.saves;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import de.mb.heldensoftware.customentries.EntryCreator;
-import de.mb.heldensoftware.customentries.config.Loader;
-import de.mb.heldensoftware.customentries.config.MyranorZauberConfig;
-import de.mb.heldensoftware.customentries.config.SonderfertigkeitConfig;
-import de.mb.heldensoftware.customentries.config.ZauberConfig;
+import de.mb.heldensoftware.customentries.config.*;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 
@@ -17,18 +14,19 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.HashMap;
-import java.util.UUID;
 
 public class ExtensionRegistry {
 
     public static final int ZAUBER = 0;
     public static final int SONDERFERTIGKEIT = 1;
+    public static final int REPRAESENTATION = 2;
 
     private HashMap<String, String>[] nameToEEID = new HashMap[]{
             new HashMap<>(),
+            new HashMap<>(),
             new HashMap<>()
     };
-    private HashMap<String, Element> eeidToXML = new HashMap<>();
+    private final HashMap<String, Element> eeidToXML = new HashMap<>();
 
     private final Document doc = newDoc();
 
@@ -49,6 +47,12 @@ public class ExtensionRegistry {
     private Element createValueElement(String tagName, String value) {
         Element element = doc.createElement(tagName);
         element.setAttribute("value", value);
+        return element;
+    }
+
+    private Element createCustomElement(String tagName, String attr, String value) {
+        Element element = doc.createElement(tagName);
+        element.setAttribute(attr, value);
         return element;
     }
 
@@ -74,10 +78,16 @@ public class ExtensionRegistry {
     }
 
     private Element createEigenesElement(String tagName, Object config) {
+        return createEigenesElement(tagName, config, true);
+    }
+
+    private Element createEigenesElement(String tagName, Object config, boolean includeJson) {
         Element mod = doc.createElement(tagName);
         try {
             String json = Loader.getMapper(Loader.FileType.JSON).writer().writeValueAsString(config);
-            mod.appendChild(createCdataElement("plugin-customentryloader-json", json));
+            if (includeJson) {
+                mod.appendChild(createCdataElement("plugin-customentryloader-json", json));
+            }
             String eeid = "customentryloader-" + tagName + "-" + md5(json);
             mod.setAttribute("id", eeid);
         } catch (JsonProcessingException e) {
@@ -198,6 +208,35 @@ public class ExtensionRegistry {
         mod.appendChild(createValueElement("name", sf.name));
         mod.appendChild(createValueElement("grad", "" + sf.grad));
         mod.appendChild(createValueElement("allgemein", "false"));
+
+        eeidToXML.put(eeid, mod);
+    }
+
+    /**
+     * Dummy SF = SF without JSON that can't be imported, because it's part of something else (e.g., a Repräsentation)
+     */
+    public void addDummySF(SonderfertigkeitConfig sf, int kategorie) {
+        Element mod = createEigenesElement("eigenesonderfertigkeit", sf, false);
+        String eeid = mod.getAttribute("id");
+        nameToEEID[SONDERFERTIGKEIT].put(sf.name, eeid);
+        mod.setAttribute("id", eeid);
+        mod.appendChild(createValueElement("name", sf.name));
+        mod.appendChild(createValueElement("kat", "" + kategorie));
+        mod.appendChild(createValueElement("kosten", "" + sf.kosten));
+        eeidToXML.put(eeid, mod);
+    }
+
+    public void addRepraesentation(RepraesentationConfig cfg, SonderfertigkeitConfig dummySF, SonderfertigkeitConfig dummyRkSf) {
+        Element mod = createEigenesElement("eigenerepraesentation", cfg);
+        String eeid = mod.getAttribute("id");
+        nameToEEID[REPRAESENTATION].put(cfg.name, eeid);
+        mod.setAttribute("id", eeid);
+        mod.appendChild(createValueElement("name", cfg.name));
+        mod.appendChild(createValueElement("abkuerzung", cfg.abkuerzung));
+        mod.appendChild(createCustomElement("sf", "eeid", getSonderfertigkeitEEID(dummySF.name)));
+        if (dummyRkSf != null) {
+            mod.appendChild(createCustomElement("rk", "eeid", getSonderfertigkeitEEID(dummyRkSf.name)));
+        }
 
         eeidToXML.put(eeid, mod);
     }

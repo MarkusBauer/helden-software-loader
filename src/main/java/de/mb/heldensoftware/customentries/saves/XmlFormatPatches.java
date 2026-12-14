@@ -135,9 +135,14 @@ public class XmlFormatPatches {
 
     public static Element afterGetZauberElement(Element result) {
         // <zauber name="..."> => <zauber name="..." eeid="..." ...>
+        // <zauber name="..." repraesentation="..."> => <zauber ... eeid="..." repraesentationeeid="...">
         String eeid = getRegistry().getZauberEEID(result.getAttribute("name"));
         if (eeid != null) {
             result.setAttribute("eeid", eeid);
+        }
+        String reprEEID = getRegistry().getEEID(ExtensionRegistry.REPRAESENTATION, result.getAttribute("repraesentation"));
+        if (reprEEID != null) {
+            result.setAttribute("repraesentationeeid", reprEEID);
         }
         return result;
     }
@@ -170,16 +175,20 @@ public class XmlFormatPatches {
 
     private static void addModsToHeldOrRKP(Element held, Element mods) {
         HashSet<String> usedEEIDs = new HashSet<>();
-
-        collectEEIDs(held, (element, attr, eeid) -> {
-            Element mod = getRegistry().getXML(eeid);
-            if (mod != null && !usedEEIDs.contains(eeid)) {
-                mods.insertBefore(mods.getOwnerDocument().importNode(mod, true), mods.getFirstChild());
-                usedEEIDs.add(eeid);
-            }
-        });
-
+        collectEEIDs(held, (element, attr, eeid) -> addModWithDependencies(mods, eeid, usedEEIDs));
         sortModsChildren(mods);
+    }
+
+    /**
+     * Adds our mod for eeid, and the mods it references itself (e.g. a Repräsentation references its SFs).
+     */
+    private static void addModWithDependencies(Element mods, String eeid, HashSet<String> usedEEIDs) {
+        Element mod = getRegistry().getXML(eeid);
+        if (mod == null || !usedEEIDs.add(eeid)) {
+            return;
+        }
+        mods.insertBefore(mods.getOwnerDocument().importNode(mod, true), mods.getFirstChild());
+        collectEEIDs(mod, (element, attr, dependency) -> addModWithDependencies(mods, dependency, usedEEIDs));
     }
 
     private static void sortModsChildren(Element mods) {
@@ -197,15 +206,17 @@ public class XmlFormatPatches {
             case "eigenesonderfertigkeit":
             case "eigeneliturgie":
                 return 1;
+            case "eigenerepraesentation":
+                return 2;
             case "eigenerzauber":
             case "eigenermyranischerzauber":
-                return 2;
-            case "eigeneformel":
                 return 3;
-            case "eigenervorteil":
+            case "eigeneformel":
                 return 4;
-            default:
+            case "eigenervorteil":
                 return 5;
+            default:
+                return 6;
         }
     }
 
@@ -298,7 +309,12 @@ public class XmlFormatPatches {
             case "verbilligtesonderfertigkeit":
                 return attr.equals("eeid") ? getRegistry().getSonderfertigkeitEEID(element.getAttribute("name")) : null;
             case "zauber":
-                return attr.equals("eeid") ? getRegistry().getZauberEEID(element.getAttribute("name")) : null;
+                if (attr.equals("eeid")) {
+                    return getRegistry().getZauberEEID(element.getAttribute("name"));
+                } else if (attr.equals("repraesentationeeid")) {
+                    return getRegistry().getEEID(ExtensionRegistry.REPRAESENTATION, element.getAttribute("repraesentation"));
+                }
+                return null;
             case "vorteil":
                 return attr.equals("valueeeid") ? getRegistry().getZauberEEID(element.getAttribute("value")) : null;
             case "auswahl":
@@ -329,7 +345,7 @@ public class XmlFormatPatches {
      */
     private static void addRegistryEEIDs(Element root) {
         for (Element element : elements(root.getElementsByTagName("*"))) {
-            for (String attr : new String[]{"eeid", "valueeeid"}) {
+            for (String attr : new String[]{"eeid", "valueeeid", "repraesentationeeid"}) {
                 String eeid = getRegistryEEIDByName(element, attr);
                 if (eeid != null) {
                     element.setAttribute(attr, eeid);
@@ -368,6 +384,7 @@ public class XmlFormatPatches {
                 stripModType(mods, ExtensionRegistry.ZAUBER, "eigenermyranischerzauber", "zaubername");
                 stripModType(mods, ExtensionRegistry.SONDERFERTIGKEIT, "eigenesonderfertigkeit", "name");
                 stripModType(mods, ExtensionRegistry.SONDERFERTIGKEIT, "eigeneliturgie", "name");
+                stripModType(mods, ExtensionRegistry.REPRAESENTATION, "eigenerepraesentation", "name");
             }
 
             collectEEIDs(root, (element, attr, eeid) -> {
@@ -428,6 +445,8 @@ public class XmlFormatPatches {
                         c.myranor_zauber.add(jsonMapper.readValue(entry.getValue(), MyranorZauberConfig.class));
                     } else if (entry.getKey().startsWith("eigenesonderfertigkeit/") || entry.getKey().startsWith("eigeneliturgie/")) {
                         c.sonderfertigkeiten.add(jsonMapper.readValue(entry.getValue(), SonderfertigkeitConfig.class));
+                    } else if (entry.getKey().startsWith("eigenerepraesentation/")) {
+                        c.repraesentationen.add(jsonMapper.readValue(entry.getValue(), RepraesentationConfig.class));
                     }
                 }
             }
@@ -486,7 +505,7 @@ public class XmlFormatPatches {
      */
     private static void collectEEIDs(Element held, EEIDCollector collector) {
         for (Element element : elements(held.getElementsByTagName("*"))) {
-            for (String attr : new String[]{"eeid", "valueeeid"}) {
+            for (String attr : new String[]{"eeid", "valueeeid", "repraesentationeeid"}) {
                 String eeid = element.getAttribute(attr);
                 if (eeid != null && !eeid.isEmpty()) {
                     collector.collect(element, attr, eeid);

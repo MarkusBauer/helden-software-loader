@@ -70,7 +70,7 @@ Ein Held mit eigenen Erweiterungen ist nur noch eingeschränkt kompatibel mit ve
 |Eigenes Talent   | ✓  | ✓  | ✓  | ✓|
 |Eigener Zauber   | ✓  | demnächst (1)| demnächst (1)  | demnächst (1)|
 |Myranischer Zauber   | ✓  | demnächst (1) | demnächst (1)  | demnächst (1)|
-|Eigene Repräsentation| ✓  | ✗  | ✗   | ✗|
+|Eigene Repräsentation| ✓  | demnächst (1)  | demnächst (2)   | demnächst (2)|
 |Eigenes Merkmal   | ✓  | ✗  | ✗   | ✗|
 |Eigene Sonderfertigkeit| ✓  | demnächst (1)  | demnächst (2)   | demnächst (2)|
 |Eigene Liturgiekenntnis| ✓  | demnächst (1)  | demnächst (2)   | demnächst (2)|
@@ -78,7 +78,7 @@ Ein Held mit eigenen Erweiterungen ist nur noch eingeschränkt kompatibel mit ve
 |Eigene RKP mit Erweiterungen| ✓ (ab 5.6.1)  | demnächst (1)  | demnächst (2)   | demnächst (2)|
 
 (1) ab Plugin-Version 1.10.0 + Helden-Software 5.6.1 oder neuer
-(2) ab Plugin-Version 1.10.0 + Helden-Software 5.6.1 oder neuer. Sonderfertigkeiten kaufen, Liturgie/Ritualkenntnis aktivieren und Bedingungen nur mit installiertem Plugin. 
+(2) ab Plugin-Version 1.10.0 + Helden-Software 5.6.1 oder neuer. Nicht verfügbar: Sonderfertigkeiten kaufen, Liturgie/Ritualkenntnis aktivieren, Bedingungen, Zauber in eigener Repräsentation aktivieren. 
 
 
 

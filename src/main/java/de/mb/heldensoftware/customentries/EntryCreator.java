@@ -891,8 +891,21 @@ public class EntryCreator {
 
 	public RepresentationWrapper createRepresentation(String name, String shortname, boolean hasRitualkenntnis) {
 		try {
+			SonderfertigkeitConfig dummySF = new SonderfertigkeitConfig();
+			dummySF.name = "Repräsentation: " + name;
+			dummySF.kosten = 2000;
+			dummySF.kategorie = "Repräsentation";
 			Object sf1 = createSonderfertigkeit("Repräsentation: " + name, 2000, 5, null);
-			Object sf2 = hasRitualkenntnis ? createSonderfertigkeit("Ritualkenntnis: " + name, 250, 4, null) : null;
+
+			SonderfertigkeitConfig dummyRkSf = null;
+			Object sf2 = null;
+			if (hasRitualkenntnis) {
+				dummyRkSf = new SonderfertigkeitConfig();
+				dummyRkSf.name = "Ritualkenntnis: " + name;
+				dummyRkSf.kosten = 250;
+				dummyRkSf.kategorie = "Magisch";
+				sf2 = createSonderfertigkeit("Ritualkenntnis: " + name, 250, 4, null);
+			}
 			Object repr = newRepresentation.newInstance("z" + (numRepresentations++), name, shortname, sf1, sf2);
 			alleRepresentationen.put(name, repr);
 			alleRepresentationen.put(shortname, repr);
@@ -901,7 +914,7 @@ public class EntryCreator {
 				setting.getIncluded().add("R" + name);
 			}
 
-			return new RepresentationWrapper(name, repr);
+			return new RepresentationWrapper(name, repr, dummySF, dummyRkSf);
 		} catch (InstantiationException | IllegalAccessException | InvocationTargetException e) {
 			ErrorHandler.handleException(e);
 			return null;
@@ -1242,10 +1255,14 @@ public class EntryCreator {
 	public static class RepresentationWrapper {
 		public final String name;
 		public final Object repr;
+		public final SonderfertigkeitConfig dummySF;
+		public final SonderfertigkeitConfig dummyRkSf;
 
-		public RepresentationWrapper(String name, Object repr) {
+		public RepresentationWrapper(String name, Object repr, SonderfertigkeitConfig dummySF, SonderfertigkeitConfig dummyRkSf) {
 			this.name = cleanupString(name);
 			this.repr = repr;
+			this.dummySF = dummySF;
+			this.dummyRkSf = dummyRkSf;
 		}
 
 		public void addZauber(String name, int verbreitung) {
